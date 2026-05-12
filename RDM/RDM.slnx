@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="RDM.API/RDM.API.csproj" />
+  <Project Path="RDM.Application/RDM.Application.csproj" />
+  <Project Path="RDM.Domain/RDM.Domain.csproj" />
+  <Project Path="RDM.Infrastructure/RDM.Infrastructure.csproj" />
+  <Project Path="RDM.Tests/RDM.Tests.csproj" />
+</Solution>

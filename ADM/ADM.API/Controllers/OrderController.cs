@@ -1,0 +1,58 @@
+using ADM.API.Contracts;
+using ADM.Application.Services;
+using ADM.Domain.Entities;
+using Microsoft.AspNetCore.Mvc;
+
+namespace ADM.API.Controllers;
+
+[ApiController]
+[Route("api/orders")]
+public sealed class OrderController : ControllerBase
+{
+    private readonly OrderService _orders;
+
+    public OrderController(OrderService orders) => _orders = orders;
+
+    [HttpPost]
+    public ActionResult<OrderResponse> Create(CreateOrderRequest request)
+    {
+        var order = _orders.CreateOrder(request.CustomerId);
+        return CreatedAtAction(nameof(Create), new { id = order.Id }, ToResponse(order));
+    }
+
+    [HttpPost("{id:guid}/items")]
+    public ActionResult AddItem(Guid id, AddItemRequest request)
+    {
+        _orders.AddItem(id, request.ProductId, request.UnitPrice, request.Quantity);
+        return NoContent();
+    }
+
+    [HttpDelete("{id:guid}/items/{itemId:guid}")]
+    public ActionResult RemoveItem(Guid id, Guid itemId)
+    {
+        _orders.RemoveItem(id, itemId);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/ship")]
+    public ActionResult Ship(Guid id)
+    {
+        _orders.ShipOrder(id);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/complete")]
+    public ActionResult Complete(Guid id)
+    {
+        _orders.CompleteOrder(id);
+        return NoContent();
+    }
+
+    private static OrderResponse ToResponse(Order order) =>
+        new(
+            order.Id,
+            order.CustomerId,
+            order.Status.ToString(),
+            order.Total,
+            order.Items.Select(i => new OrderItemResponse(i.Id, i.ProductId, i.UnitPrice, i.Quantity)).ToList());
+}

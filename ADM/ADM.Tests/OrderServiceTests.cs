@@ -1,0 +1,113 @@
+using ADM.Application.Services;
+using ADM.Domain.Enums;
+using ADM.Infrastructure;
+
+namespace ADM.Tests;
+
+public class OrderServiceTests
+{
+    [Fact]
+    public void CreateOrder_StartsInCreatedState()
+    {
+        var sut = Build(out _, out _, out _);
+        var order = sut.CreateOrder(Guid.NewGuid());
+
+        Assert.Equal(OrderStatus.Created, order.Status);
+        Assert.Empty(order.Items);
+        Assert.Equal(0m, order.Total);
+    }
+
+    [Fact]
+    public void AddItem_InCreatedState_AddsItemAndUpdatesTotal()
+    {
+        var sut = Build(out var orderRepo, out _, out _);
+        var order = sut.CreateOrder(Guid.NewGuid());
+
+        sut.AddItem(order.Id, Guid.NewGuid(), 10m, 2);
+        sut.AddItem(order.Id, Guid.NewGuid(), 3.5m, 4);
+
+        var saved = orderRepo.GetById(order.Id)!;
+        Assert.Equal(2, saved.Items.Count);
+        Assert.Equal(34m, saved.Total);
+    }
+
+    [Fact]
+    public void AddItem_NegativeQuantity_Throws()
+    {
+        var sut = Build(out _, out _, out _);
+        var order = sut.CreateOrder(Guid.NewGuid());
+
+        Assert.Throws<ArgumentException>(() => sut.AddItem(order.Id, Guid.NewGuid(), 10m, -1));
+    }
+
+    [Fact]
+    public void AddItem_AfterPaid_Throws()
+    {
+        var sut = Build(out _, out _, out var paymentSvc);
+        var order = sut.CreateOrder(Guid.NewGuid());
+        sut.AddItem(order.Id, Guid.NewGuid(), 10m, 1);
+        paymentSvc.ProcessPayment(order.Id, 10m);
+
+        Assert.Throws<InvalidOperationException>(
+            () => sut.AddItem(order.Id, Guid.NewGuid(), 5m, 1));
+    }
+
+    [Fact]
+    public void RemoveItem_InCreatedState_RemovesAndUpdatesTotal()
+    {
+        var sut = Build(out var orderRepo, out _, out _);
+        var order = sut.CreateOrder(Guid.NewGuid());
+        var item = sut.AddItem(order.Id, Guid.NewGuid(), 10m, 2);
+
+        sut.RemoveItem(order.Id, item.Id);
+
+        var saved = orderRepo.GetById(order.Id)!;
+        Assert.Empty(saved.Items);
+        Assert.Equal(0m, saved.Total);
+    }
+
+    [Fact]
+    public void TransitionStatus_CreatedToShipped_Throws()
+    {
+        var sut = Build(out _, out _, out _);
+        var order = sut.CreateOrder(Guid.NewGuid());
+
+        Assert.Throws<InvalidOperationException>(
+            () => sut.TransitionStatus(order.Id, OrderStatus.Shipped));
+    }
+
+    [Fact]
+    public void ShipOrder_BeforePaid_Throws()
+    {
+        var sut = Build(out _, out _, out _);
+        var order = sut.CreateOrder(Guid.NewGuid());
+
+        Assert.Throws<InvalidOperationException>(() => sut.ShipOrder(order.Id));
+    }
+
+    [Fact]
+    public void Lifecycle_CreatedPaidShippedCompleted_Succeeds()
+    {
+        var sut = Build(out var orderRepo, out _, out var paymentSvc);
+        var order = sut.CreateOrder(Guid.NewGuid());
+        sut.AddItem(order.Id, Guid.NewGuid(), 10m, 1);
+        paymentSvc.ProcessPayment(order.Id, 10m);
+        sut.ShipOrder(order.Id);
+        sut.CompleteOrder(order.Id);
+
+        Assert.Equal(OrderStatus.Completed, orderRepo.GetById(order.Id)!.Status);
+    }
+
+    private static OrderService Build(
+        out InMemoryOrderRepository orderRepo,
+        out InMemoryOrderItemRepository itemRepo,
+        out PaymentService paymentSvc)
+    {
+        orderRepo = new InMemoryOrderRepository();
+        itemRepo = new InMemoryOrderItemRepository();
+        var paymentRepo = new InMemoryPaymentRepository();
+        var itemSvc = new OrderItemService(itemRepo);
+        paymentSvc = new PaymentService(orderRepo, paymentRepo);
+        return new OrderService(orderRepo, itemSvc);
+    }
+}

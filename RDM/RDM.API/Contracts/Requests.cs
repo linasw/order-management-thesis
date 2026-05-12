@@ -1,0 +1,16 @@
+namespace RDM.API.Contracts;
+
+public sealed record CreateOrderRequest(Guid CustomerId);
+public sealed record AddItemRequest(Guid ProductId, decimal UnitPrice, int Quantity);
+public sealed record ProcessPaymentRequest(Guid OrderId, decimal Amount);
+
+public sealed record OrderItemResponse(Guid Id, Guid ProductId, decimal UnitPrice, int Quantity);
+
+public sealed record OrderResponse(
+    Guid Id,
+    Guid CustomerId,
+    string Status,
+    decimal Total,
+    IReadOnlyCollection<OrderItemResponse> Items);
+
+public sealed record PaymentResponse(Guid Id, Guid OrderId, decimal Amount);

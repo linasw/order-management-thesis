@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="ADM.API/ADM.API.csproj" />
+  <Project Path="ADM.Application/ADM.Application.csproj" />
+  <Project Path="ADM.Domain/ADM.Domain.csproj" />
+  <Project Path="ADM.Infrastructure/ADM.Infrastructure.csproj" />
+  <Project Path="ADM.Tests/ADM.Tests.csproj" />
+</Solution>

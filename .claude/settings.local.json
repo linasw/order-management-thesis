@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dotnet --list-sdks)",
+      "Bash(dotnet new *)",
+      "Bash(dotnet sln *)",
+      "Bash(dotnet add *)",
+      "Bash(dotnet build *)",
+      "Bash(dotnet test *)",
+      "Bash(dotnet run *)",
+      "Bash(curl -s http://localhost:5100/api/orders)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:5100/api/orders)",
+      "Bash(curl -s -o /dev/null -w \"ADM probe: %{http_code}\" http://localhost:5200/api/orders)"
+    ]
+  }
+}
