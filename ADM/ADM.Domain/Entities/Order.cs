@@ -10,4 +10,5 @@ public sealed class Order
     public List<OrderItem> Items { get; set; } = new();
     public decimal Total { get; set; }
     public Guid? PaymentId { get; set; }
+    public decimal? DiscountPercentage { get; set; }
 }

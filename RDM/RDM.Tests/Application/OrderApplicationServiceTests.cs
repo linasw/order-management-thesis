@@ -52,4 +52,24 @@ public class OrderApplicationServiceTests
 
         Assert.Throws<InvalidOperationException>(() => sut.ShipOrder(order.Id));
     }
+
+    [Fact]
+    public void ApplyDiscount_PersistsDiscount()
+    {
+        var (svc, repo) = Build();
+        var order = svc.PlaceOrder(Guid.NewGuid());
+        svc.AddItemToOrder(order.Id, Guid.NewGuid(), 20m, 1);
+
+        svc.ApplyDiscount(order.Id, 10m);
+
+        var saved = repo.GetById(order.Id)!;
+        Assert.Equal(10m, saved.DiscountPercentage);
+        Assert.Equal(18m, saved.CalculateTotal().Amount);
+    }
+
+    private static (OrderApplicationService, InMemoryOrderRepository) Build()
+    {
+        var repo = new InMemoryOrderRepository();
+        return (new OrderApplicationService(repo), repo);
+    }
 }

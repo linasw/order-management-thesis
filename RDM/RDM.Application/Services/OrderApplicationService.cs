@@ -46,6 +46,13 @@ public sealed class OrderApplicationService
         _orders.Save(order);
     }
 
+    public void ApplyDiscount(Guid orderId, decimal percentage)
+    {
+        var order = Load(orderId);
+        order.ApplyDiscount(percentage);
+        _orders.Save(order);
+    }
+
     private Order Load(Guid orderId) =>
         _orders.GetById(orderId)
             ?? throw new InvalidOperationException($"Order {orderId} not found.");
