@@ -48,6 +48,13 @@ public sealed class OrderController : ControllerBase
         return NoContent();
     }
 
+    [HttpPut("{id:guid}/discount")]
+    public ActionResult ApplyDiscount(Guid id, ApplyDiscountRequest request)
+    {
+        _orders.ApplyDiscount(id, request.Percentage);
+        return NoContent();
+    }
+
     private static OrderResponse ToResponse(Order order) =>
         new(
             order.Id,

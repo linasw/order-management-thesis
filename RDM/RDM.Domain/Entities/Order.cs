@@ -11,6 +11,7 @@ public sealed class Order
     public OrderStatus Status { get; private set; }
     public IReadOnlyCollection<OrderItem> Items => _items.AsReadOnly();
     public Guid? PaymentId { get; private set; }
+    public decimal? DiscountPercentage { get; private set; }
 
     public Order(Guid customerId)
     {
@@ -37,8 +38,21 @@ public sealed class Order
         _items.Remove(item);
     }
 
-    public Money CalculateTotal() =>
-        _items.Aggregate(Money.Zero, (acc, i) => acc.Add(i.LineTotal()));
+    public void ApplyDiscount(decimal percentage)
+    {
+        if (Status != OrderStatus.Created)
+            throw new InvalidOperationException("Discount can only be applied while the order is in Created state.");
+        if (percentage <= 0 || percentage > 100)
+            throw new ArgumentException("Discount percentage must be between 0 (exclusive) and 100 (inclusive).");
+        DiscountPercentage = percentage;
+    }
+
+    public Money CalculateTotal()
+    {
+        var itemTotal = _items.Aggregate(Money.Zero, (acc, i) => acc.Add(i.LineTotal()));
+        if (DiscountPercentage is null) return itemTotal;
+        return new Money(itemTotal.Amount * (1 - DiscountPercentage.Value / 100));
+    }
 
     public void Pay(Payment payment)
     {

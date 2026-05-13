@@ -98,6 +98,70 @@ public class OrderServiceTests
         Assert.Equal(OrderStatus.Completed, orderRepo.GetById(order.Id)!.Status);
     }
 
+    [Fact]
+    public void ApplyDiscount_InCreatedState_SetsDiscountAndRecalculatesTotal()
+    {
+        var sut = Build(out var orderRepo, out _, out _);
+        var order = sut.CreateOrder(Guid.NewGuid());
+        sut.AddItem(order.Id, Guid.NewGuid(), 10m, 2); // 20 total
+
+        sut.ApplyDiscount(order.Id, 10m); // 10% off → 18
+
+        var saved = orderRepo.GetById(order.Id)!;
+        Assert.Equal(10m, saved.DiscountPercentage);
+        Assert.Equal(18m, saved.Total);
+    }
+
+    [Fact]
+    public void ApplyDiscount_AfterPaid_Throws()
+    {
+        var sut = Build(out _, out _, out var paymentSvc);
+        var order = sut.CreateOrder(Guid.NewGuid());
+        sut.AddItem(order.Id, Guid.NewGuid(), 10m, 1);
+        paymentSvc.ProcessPayment(order.Id, 10m);
+
+        Assert.Throws<InvalidOperationException>(() => sut.ApplyDiscount(order.Id, 10m));
+    }
+
+    [Fact]
+    public void ApplyDiscount_ZeroPercentage_Throws()
+    {
+        var sut = Build(out _, out _, out _);
+        var order = sut.CreateOrder(Guid.NewGuid());
+
+        Assert.Throws<ArgumentException>(() => sut.ApplyDiscount(order.Id, 0m));
+    }
+
+    [Fact]
+    public void ApplyDiscount_NegativePercentage_Throws()
+    {
+        var sut = Build(out _, out _, out _);
+        var order = sut.CreateOrder(Guid.NewGuid());
+
+        Assert.Throws<ArgumentException>(() => sut.ApplyDiscount(order.Id, -5m));
+    }
+
+    [Fact]
+    public void ApplyDiscount_Over100_Throws()
+    {
+        var sut = Build(out _, out _, out _);
+        var order = sut.CreateOrder(Guid.NewGuid());
+
+        Assert.Throws<ArgumentException>(() => sut.ApplyDiscount(order.Id, 101m));
+    }
+
+    [Fact]
+    public void ApplyDiscount_ReplacesExistingDiscount()
+    {
+        var sut = Build(out var orderRepo, out _, out _);
+        var order = sut.CreateOrder(Guid.NewGuid());
+        sut.ApplyDiscount(order.Id, 10m);
+
+        sut.ApplyDiscount(order.Id, 20m);
+
+        Assert.Equal(20m, orderRepo.GetById(order.Id)!.DiscountPercentage);
+    }
+
     private static OrderService Build(
         out InMemoryOrderRepository orderRepo,
         out InMemoryOrderItemRepository itemRepo,

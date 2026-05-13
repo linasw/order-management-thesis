@@ -122,6 +122,60 @@ public class OrderTests
         Assert.Equal(OrderStatus.Completed, order.Status);
     }
 
+    [Fact]
+    public void ApplyDiscount_InCreatedState_SetsDiscountPercentage()
+    {
+        var order = new Order(Guid.NewGuid());
+        order.ApplyDiscount(10m);
+        Assert.Equal(10m, order.DiscountPercentage);
+    }
+
+    [Fact]
+    public void ApplyDiscount_AfterPaid_Throws()
+    {
+        var order = NewPaidOrder(out _);
+        Assert.Throws<InvalidOperationException>(() => order.ApplyDiscount(10m));
+    }
+
+    [Fact]
+    public void ApplyDiscount_ZeroPercentage_Throws()
+    {
+        var order = new Order(Guid.NewGuid());
+        Assert.Throws<ArgumentException>(() => order.ApplyDiscount(0m));
+    }
+
+    [Fact]
+    public void ApplyDiscount_NegativePercentage_Throws()
+    {
+        var order = new Order(Guid.NewGuid());
+        Assert.Throws<ArgumentException>(() => order.ApplyDiscount(-5m));
+    }
+
+    [Fact]
+    public void ApplyDiscount_Over100_Throws()
+    {
+        var order = new Order(Guid.NewGuid());
+        Assert.Throws<ArgumentException>(() => order.ApplyDiscount(101m));
+    }
+
+    [Fact]
+    public void ApplyDiscount_ReplacesExistingDiscount()
+    {
+        var order = new Order(Guid.NewGuid());
+        order.ApplyDiscount(10m);
+        order.ApplyDiscount(20m);
+        Assert.Equal(20m, order.DiscountPercentage);
+    }
+
+    [Fact]
+    public void CalculateTotal_WithDiscount_ReducesTotal()
+    {
+        var order = new Order(Guid.NewGuid());
+        order.AddItem(Guid.NewGuid(), new Money(10m), 2); // 20 total
+        order.ApplyDiscount(10m); // 10% off → 18
+        Assert.Equal(18m, order.CalculateTotal().Amount);
+    }
+
     private static Order NewPaidOrder(out Guid itemId)
     {
         var order = new Order(Guid.NewGuid());

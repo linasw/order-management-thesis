@@ -59,12 +59,28 @@ public sealed class OrderService
 
     public void CompleteOrder(Guid orderId) => TransitionStatus(orderId, OrderStatus.Completed);
 
+    public void ApplyDiscount(Guid orderId, decimal percentage)
+    {
+        var order = Load(orderId);
+        if (order.Status != OrderStatus.Created)
+            throw new InvalidOperationException("Discount can only be applied while the order is in Created state.");
+        if (percentage <= 0 || percentage > 100)
+            throw new ArgumentException("Discount percentage must be between 0 (exclusive) and 100 (inclusive).");
+        order.DiscountPercentage = percentage;
+        order.Total = CalculateTotal(order);
+        _orders.Save(order);
+    }
+
     private Order Load(Guid orderId) =>
         _orders.GetById(orderId)
             ?? throw new InvalidOperationException($"Order {orderId} not found.");
 
-    private static decimal CalculateTotal(Order order) =>
-        order.Items.Sum(i => i.UnitPrice * i.Quantity);
+    private static decimal CalculateTotal(Order order)
+    {
+        var itemTotal = order.Items.Sum(i => i.UnitPrice * i.Quantity);
+        if (order.DiscountPercentage is null) return itemTotal;
+        return itemTotal * (1 - order.DiscountPercentage.Value / 100);
+    }
 
     private static bool IsValidTransition(OrderStatus from, OrderStatus to) =>
         (from, to) switch
