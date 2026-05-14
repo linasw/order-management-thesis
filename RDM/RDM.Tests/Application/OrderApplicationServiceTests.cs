@@ -67,6 +67,17 @@ public class OrderApplicationServiceTests
         Assert.Equal(18m, saved.CalculateTotal().Amount);
     }
 
+    [Fact]
+    public void CancelOrder_InCreatedState_PersistsCancelledStatus()
+    {
+        var (svc, repo) = Build();
+        var order = svc.PlaceOrder(Guid.NewGuid());
+
+        svc.CancelOrder(order.Id);
+
+        Assert.Equal(OrderStatus.Cancelled, repo.GetById(order.Id)!.Status);
+    }
+
     private static (OrderApplicationService, InMemoryOrderRepository) Build()
     {
         var repo = new InMemoryOrderRepository();
