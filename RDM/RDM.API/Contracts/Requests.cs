@@ -11,6 +11,9 @@ public sealed record OrderResponse(
     Guid Id,
     Guid CustomerId,
     string Status,
+    decimal ItemTotal,
+    decimal DiscountAmount,
+    decimal TaxAmount,
     decimal Total,
     IReadOnlyCollection<OrderItemResponse> Items);
 

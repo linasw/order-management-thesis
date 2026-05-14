@@ -1,6 +1,8 @@
 using ADM.Application.Services;
+using ADM.Application.Settings;
 using ADM.Domain.Enums;
 using ADM.Infrastructure;
+using Microsoft.Extensions.Options;
 
 namespace ADM.Tests;
 
@@ -194,7 +196,7 @@ public class OrderServiceTests
         var paymentRepo = new InMemoryPaymentRepository();
         var refundRepo = new InMemoryRefundRepository();
         var itemSvc = new OrderItemService(itemRepo);
-        paymentSvc = new PaymentService(orderRepo, paymentRepo, refundRepo);
+        paymentSvc = new PaymentService(orderRepo, paymentRepo, refundRepo, Options.Create(new TaxSettings { Rate = 0 }));
         return new OrderService(orderRepo, itemSvc);
     }
 }

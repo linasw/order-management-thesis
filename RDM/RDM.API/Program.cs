@@ -1,4 +1,5 @@
 using RDM.Application.Services;
+using RDM.Application.Settings;
 using RDM.Domain.Repositories;
 using RDM.Infrastructure;
 
@@ -6,6 +7,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
+builder.Services.Configure<TaxSettings>(builder.Configuration.GetSection("Tax"));
 
 builder.Services.AddSingleton<IOrderRepository, InMemoryOrderRepository>();
 builder.Services.AddSingleton<IPaymentRepository, InMemoryPaymentRepository>();

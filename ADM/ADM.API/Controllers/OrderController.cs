@@ -74,11 +74,19 @@ public sealed class OrderController : ControllerBase
         return Ok(new RefundResponse(refund.Id, refund.OrderId, refund.Amount));
     }
 
-    private static OrderResponse ToResponse(Order order) =>
-        new(
+    private static OrderResponse ToResponse(Order order)
+    {
+        var itemTotal = order.Items.Sum(i => i.UnitPrice * i.Quantity);
+        var discountAmount = order.DiscountPercentage.HasValue ? itemTotal * order.DiscountPercentage.Value / 100 : 0;
+        var taxAmount = order.TaxAmount ?? 0;
+        return new(
             order.Id,
             order.CustomerId,
             order.Status.ToString(),
-            order.Total,
+            itemTotal,
+            discountAmount,
+            taxAmount,
+            itemTotal - discountAmount + taxAmount,
             order.Items.Select(i => new OrderItemResponse(i.Id, i.ProductId, i.UnitPrice, i.Quantity)).ToList());
+    }
 }

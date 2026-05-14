@@ -51,7 +51,7 @@ public class OrderTests
     {
         var order = new Order(Guid.NewGuid());
         var payment = new Payment(order.Id, new Money(10m));
-        Assert.Throws<InvalidOperationException>(() => order.Pay(payment));
+        Assert.Throws<InvalidOperationException>(() => order.Pay(payment, 0m));
     }
 
     [Fact]
@@ -60,7 +60,7 @@ public class OrderTests
         var order = new Order(Guid.NewGuid());
         order.AddItem(Guid.NewGuid(), new Money(10m), 1);
         var payment = new Payment(order.Id, new Money(5m));
-        Assert.Throws<InvalidOperationException>(() => order.Pay(payment));
+        Assert.Throws<InvalidOperationException>(() => order.Pay(payment, 0m));
     }
 
     [Fact]
@@ -69,7 +69,7 @@ public class OrderTests
         var order = new Order(Guid.NewGuid());
         order.AddItem(Guid.NewGuid(), new Money(10m), 1);
         var payment = new Payment(order.Id, new Money(15m));
-        Assert.Throws<InvalidOperationException>(() => order.Pay(payment));
+        Assert.Throws<InvalidOperationException>(() => order.Pay(payment, 0m));
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public class OrderTests
         var order = new Order(Guid.NewGuid());
         order.AddItem(Guid.NewGuid(), new Money(10m), 2);
         var payment = new Payment(order.Id, new Money(20m));
-        order.Pay(payment);
+        order.Pay(payment, 0m);
         Assert.Equal(OrderStatus.Paid, order.Status);
         Assert.Equal(payment.Id, order.PaymentId);
     }
@@ -88,7 +88,7 @@ public class OrderTests
     {
         var order = NewPaidOrder(out _);
         var second = new Payment(order.Id, new Money(20m));
-        Assert.Throws<InvalidOperationException>(() => order.Pay(second));
+        Assert.Throws<InvalidOperationException>(() => order.Pay(second, 0m));
     }
 
     [Fact]
@@ -266,12 +266,64 @@ public class OrderTests
             () => order.AddItem(Guid.NewGuid(), new Money(5m), 1));
     }
 
+    [Fact]
+    public void Pay_WithTaxRate_StoresTaxAmountAndRate()
+    {
+        var order = new Order(Guid.NewGuid());
+        order.AddItem(Guid.NewGuid(), new Money(100m), 1);
+        var payment = new Payment(order.Id, new Money(110m)); // 10% tax on 100
+        order.Pay(payment, 10m);
+        Assert.Equal(10m, order.TaxRate);
+        Assert.Equal(10m, order.TaxAmount);
+    }
+
+    [Fact]
+    public void Pay_WithDiscountAndTax_AppliesTaxOnPostDiscountTotal()
+    {
+        var order = new Order(Guid.NewGuid());
+        order.AddItem(Guid.NewGuid(), new Money(100m), 1);
+        order.ApplyDiscount(10m); // 10% discount → 90
+        var payment = new Payment(order.Id, new Money(99m)); // 10% tax on 90 = 9 → 99
+        order.Pay(payment, 10m);
+        Assert.Equal(9m, order.TaxAmount);
+    }
+
+    [Fact]
+    public void Pay_WithAmountExcludingTax_Throws()
+    {
+        var order = new Order(Guid.NewGuid());
+        order.AddItem(Guid.NewGuid(), new Money(100m), 1);
+        var payment = new Payment(order.Id, new Money(100m)); // missing 10% tax
+        Assert.Throws<InvalidOperationException>(() => order.Pay(payment, 10m));
+    }
+
+    [Fact]
+    public void Refund_WithTaxApplied_AllowsRefundUpToPostTaxTotal()
+    {
+        var order = new Order(Guid.NewGuid());
+        order.AddItem(Guid.NewGuid(), new Money(100m), 1);
+        order.Pay(new Payment(order.Id, new Money(110m)), 10m);
+        var refund = new Refund(order.Id, new Money(110m));
+        order.Refund(refund);
+        Assert.Equal(OrderStatus.Refunded, order.Status);
+    }
+
+    [Fact]
+    public void Refund_WithTaxApplied_ExceedsPostTaxTotal_Throws()
+    {
+        var order = new Order(Guid.NewGuid());
+        order.AddItem(Guid.NewGuid(), new Money(100m), 1);
+        order.Pay(new Payment(order.Id, new Money(110m)), 10m);
+        var refund = new Refund(order.Id, new Money(111m));
+        Assert.Throws<InvalidOperationException>(() => order.Refund(refund));
+    }
+
     private static Order NewPaidOrder(out Guid itemId)
     {
         var order = new Order(Guid.NewGuid());
         var item = order.AddItem(Guid.NewGuid(), new Money(10m), 2);
         itemId = item.Id;
-        order.Pay(new Payment(order.Id, new Money(20m)));
+        order.Pay(new Payment(order.Id, new Money(20m)), 0m);
         return order;
     }
 }
