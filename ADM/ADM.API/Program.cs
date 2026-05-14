@@ -1,4 +1,5 @@
 using ADM.Application.Services;
+using ADM.Application.Settings;
 using ADM.Domain.Repositories;
 using ADM.Infrastructure;
 
@@ -6,6 +7,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
+builder.Services.Configure<TaxSettings>(builder.Configuration.GetSection("Tax"));
 
 builder.Services.AddSingleton<IOrderRepository, InMemoryOrderRepository>();
 builder.Services.AddSingleton<IOrderItemRepository, InMemoryOrderItemRepository>();

@@ -13,6 +13,8 @@ public sealed class Order
     public Guid? PaymentId { get; private set; }
     public Guid? RefundId { get; private set; }
     public decimal? DiscountPercentage { get; private set; }
+    public decimal? TaxRate { get; private set; }
+    public decimal? TaxAmount { get; private set; }
 
     public Order(Guid customerId)
     {
@@ -55,7 +57,7 @@ public sealed class Order
         return new Money(itemTotal.Amount * (1 - DiscountPercentage.Value / 100));
     }
 
-    public void Pay(Payment payment)
+    public void Pay(Payment payment, decimal taxRate)
     {
         if (Status != OrderStatus.Created)
             throw new InvalidOperationException("Order can only be paid while in Created state.");
@@ -65,8 +67,12 @@ public sealed class Order
             throw new InvalidOperationException("Order already has a payment.");
         if (payment.OrderId != Id)
             throw new InvalidOperationException("Payment does not belong to this order.");
-        if (payment.Amount.Amount != CalculateTotal().Amount)
+        var postDiscountTotal = CalculateTotal().Amount;
+        var taxAmount = postDiscountTotal * taxRate / 100;
+        if (payment.Amount.Amount != postDiscountTotal + taxAmount)
             throw new InvalidOperationException("Payment amount must equal the order total exactly.");
+        TaxRate = taxRate;
+        TaxAmount = taxAmount;
         PaymentId = payment.Id;
         Status = Status.TransitionTo(OrderStatus.Paid);
     }
@@ -81,7 +87,7 @@ public sealed class Order
     {
         if (refund.Amount.Amount <= 0)
             throw new ArgumentException("Refund amount must be positive.");
-        if (refund.Amount.Amount > CalculateTotal().Amount)
+        if (refund.Amount.Amount > CalculateTotal().Amount + (TaxAmount ?? 0))
             throw new InvalidOperationException("Refund amount cannot exceed the order total.");
         Status = Status.TransitionTo(OrderStatus.Refunded);
         RefundId = refund.Id;

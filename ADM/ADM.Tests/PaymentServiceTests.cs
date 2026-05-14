@@ -1,6 +1,8 @@
 using ADM.Application.Services;
+using ADM.Application.Settings;
 using ADM.Domain.Enums;
 using ADM.Infrastructure;
+using Microsoft.Extensions.Options;
 
 namespace ADM.Tests;
 
@@ -145,7 +147,59 @@ public class PaymentServiceTests
         Assert.Throws<InvalidOperationException>(() => sut.IssueRefund(order.Id, 20m));
     }
 
-    private static (PaymentService payments, OrderService orders, InMemoryOrderRepository orderRepo, InMemoryPaymentRepository paymentRepo, InMemoryRefundRepository refundRepo) Build()
+    [Fact]
+    public void ProcessPayment_WithTaxRate_StoresTaxOnOrder()
+    {
+        var (sut, orderSvc, orderRepo, _, _) = Build(taxRate: 10m);
+        var order = orderSvc.CreateOrder(Guid.NewGuid());
+        orderSvc.AddItem(order.Id, Guid.NewGuid(), 100m, 1);
+
+        sut.ProcessPayment(order.Id, 110m); // 10% of 100 = 10 → 110
+
+        var saved = orderRepo.GetById(order.Id)!;
+        Assert.Equal(10m, saved.TaxRate);
+        Assert.Equal(10m, saved.TaxAmount);
+    }
+
+    [Fact]
+    public void ProcessPayment_WithDiscountAndTax_UsesPostDiscountTotalAsTaxBase()
+    {
+        var (sut, orderSvc, orderRepo, _, _) = Build(taxRate: 10m);
+        var order = orderSvc.CreateOrder(Guid.NewGuid());
+        orderSvc.AddItem(order.Id, Guid.NewGuid(), 100m, 1);
+        orderSvc.ApplyDiscount(order.Id, 10m); // 10% discount → 90
+
+        sut.ProcessPayment(order.Id, 99m); // 10% of 90 = 9 → 99
+
+        var saved = orderRepo.GetById(order.Id)!;
+        Assert.Equal(9m, saved.TaxAmount);
+    }
+
+    [Fact]
+    public void IssueRefund_WithTaxApplied_AllowsRefundUpToFinalTotal()
+    {
+        var (sut, orderSvc, orderRepo, _, _) = Build(taxRate: 10m);
+        var order = orderSvc.CreateOrder(Guid.NewGuid());
+        orderSvc.AddItem(order.Id, Guid.NewGuid(), 100m, 1);
+        sut.ProcessPayment(order.Id, 110m);
+
+        sut.IssueRefund(order.Id, 110m);
+
+        Assert.Equal(OrderStatus.Refunded, orderRepo.GetById(order.Id)!.Status);
+    }
+
+    [Fact]
+    public void IssueRefund_WithTaxApplied_ExceedsFinalTotal_Throws()
+    {
+        var (sut, orderSvc, _, _, _) = Build(taxRate: 10m);
+        var order = orderSvc.CreateOrder(Guid.NewGuid());
+        orderSvc.AddItem(order.Id, Guid.NewGuid(), 100m, 1);
+        sut.ProcessPayment(order.Id, 110m);
+
+        Assert.Throws<InvalidOperationException>(() => sut.IssueRefund(order.Id, 111m));
+    }
+
+    private static (PaymentService payments, OrderService orders, InMemoryOrderRepository orderRepo, InMemoryPaymentRepository paymentRepo, InMemoryRefundRepository refundRepo) Build(decimal taxRate = 0m)
     {
         var orderRepo = new InMemoryOrderRepository();
         var itemRepo = new InMemoryOrderItemRepository();
@@ -153,7 +207,7 @@ public class PaymentServiceTests
         var refundRepo = new InMemoryRefundRepository();
         var itemSvc = new OrderItemService(itemRepo);
         var orderSvc = new OrderService(orderRepo, itemSvc);
-        var paymentSvc = new PaymentService(orderRepo, paymentRepo, refundRepo);
+        var paymentSvc = new PaymentService(orderRepo, paymentRepo, refundRepo, Options.Create(new TaxSettings { Rate = taxRate }));
         return (paymentSvc, orderSvc, orderRepo, paymentRepo, refundRepo);
     }
 }

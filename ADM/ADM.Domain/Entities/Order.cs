@@ -11,4 +11,6 @@ public sealed class Order
     public decimal Total { get; set; }
     public Guid? PaymentId { get; set; }
     public decimal? DiscountPercentage { get; set; }
+    public decimal? TaxRate { get; set; }
+    public decimal? TaxAmount { get; set; }
 }
