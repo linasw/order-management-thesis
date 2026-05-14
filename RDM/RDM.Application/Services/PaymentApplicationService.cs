@@ -8,11 +8,13 @@ public sealed class PaymentApplicationService
 {
     private readonly IOrderRepository _orders;
     private readonly IPaymentRepository _payments;
+    private readonly IRefundRepository _refunds;
 
-    public PaymentApplicationService(IOrderRepository orders, IPaymentRepository payments)
+    public PaymentApplicationService(IOrderRepository orders, IPaymentRepository payments, IRefundRepository refunds)
     {
         _orders = orders;
         _payments = payments;
+        _refunds = refunds;
     }
 
     public Payment ProcessPayment(Guid orderId, decimal amount)
@@ -24,5 +26,18 @@ public sealed class PaymentApplicationService
         _payments.Save(payment);
         _orders.Save(order);
         return payment;
+    }
+
+    public Refund IssueRefund(Guid orderId, decimal amount)
+    {
+        var order = _orders.GetById(orderId)
+            ?? throw new InvalidOperationException($"Order {orderId} not found.");
+        if (_refunds.GetByOrderId(orderId) is not null)
+            throw new InvalidOperationException("Order already has a refund.");
+        var refund = new Refund(orderId, new Money(amount));
+        order.Refund(refund);
+        _refunds.Save(refund);
+        _orders.Save(order);
+        return refund;
     }
 }

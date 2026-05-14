@@ -51,4 +51,24 @@ public class OrderStatusTests
     {
         Assert.False(OrderStatus.Paid.CanTransitionTo(OrderStatus.Cancelled));
     }
+
+    [Fact]
+    public void PaidToRefunded_IsAllowed()
+    {
+        Assert.True(OrderStatus.Paid.CanTransitionTo(OrderStatus.Refunded));
+    }
+
+    [Fact]
+    public void CompletedToRefunded_IsAllowed()
+    {
+        Assert.True(OrderStatus.Completed.CanTransitionTo(OrderStatus.Refunded));
+    }
+
+    [Fact]
+    public void RefundedToAnyOtherStatus_Throws()
+    {
+        Assert.Throws<InvalidOperationException>(() => OrderStatus.Refunded.TransitionTo(OrderStatus.Paid));
+        Assert.Throws<InvalidOperationException>(() => OrderStatus.Refunded.TransitionTo(OrderStatus.Shipped));
+        Assert.Throws<InvalidOperationException>(() => OrderStatus.Refunded.TransitionTo(OrderStatus.Cancelled));
+    }
 }

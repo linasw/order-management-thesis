@@ -8,11 +8,13 @@ public sealed class PaymentService
 {
     private readonly IOrderRepository _orders;
     private readonly IPaymentRepository _payments;
+    private readonly IRefundRepository _refunds;
 
-    public PaymentService(IOrderRepository orders, IPaymentRepository payments)
+    public PaymentService(IOrderRepository orders, IPaymentRepository payments, IRefundRepository refunds)
     {
         _orders = orders;
         _payments = payments;
+        _refunds = refunds;
     }
 
     public Payment ProcessPayment(Guid orderId, decimal amount)
@@ -45,5 +47,24 @@ public sealed class PaymentService
         _orders.Save(order);
 
         return payment;
+    }
+
+    public Refund IssueRefund(Guid orderId, decimal amount)
+    {
+        if (amount <= 0)
+            throw new ArgumentException("Refund amount must be positive.");
+        var order = _orders.GetById(orderId)
+            ?? throw new InvalidOperationException($"Order {orderId} not found.");
+        if (order.Status != OrderStatus.Paid && order.Status != OrderStatus.Completed)
+            throw new InvalidOperationException("A refund can only be issued for a Paid or Completed order.");
+        if (_refunds.GetByOrderId(orderId) is not null)
+            throw new InvalidOperationException("Order already has a refund.");
+        if (amount > order.Total)
+            throw new InvalidOperationException("Refund amount cannot exceed the order total.");
+        var refund = new Refund { Id = Guid.NewGuid(), OrderId = orderId, Amount = amount };
+        _refunds.Save(refund);
+        order.Status = OrderStatus.Refunded;
+        _orders.Save(order);
+        return refund;
     }
 }

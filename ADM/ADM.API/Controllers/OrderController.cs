@@ -10,8 +10,13 @@ namespace ADM.API.Controllers;
 public sealed class OrderController : ControllerBase
 {
     private readonly OrderService _orders;
+    private readonly PaymentService _payments;
 
-    public OrderController(OrderService orders) => _orders = orders;
+    public OrderController(OrderService orders, PaymentService payments)
+    {
+        _orders = orders;
+        _payments = payments;
+    }
 
     [HttpPost]
     public ActionResult<OrderResponse> Create(CreateOrderRequest request)
@@ -60,6 +65,13 @@ public sealed class OrderController : ControllerBase
     {
         _orders.CancelOrder(id);
         return NoContent();
+    }
+
+    [HttpPost("{id:guid}/refund")]
+    public ActionResult<RefundResponse> IssueRefund(Guid id, IssueRefundRequest request)
+    {
+        var refund = _payments.IssueRefund(id, request.Amount);
+        return Ok(new RefundResponse(refund.Id, refund.OrderId, refund.Amount));
     }
 
     private static OrderResponse ToResponse(Order order) =>

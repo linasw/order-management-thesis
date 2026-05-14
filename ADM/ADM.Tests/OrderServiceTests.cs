@@ -192,8 +192,9 @@ public class OrderServiceTests
         orderRepo = new InMemoryOrderRepository();
         itemRepo = new InMemoryOrderItemRepository();
         var paymentRepo = new InMemoryPaymentRepository();
+        var refundRepo = new InMemoryRefundRepository();
         var itemSvc = new OrderItemService(itemRepo);
-        paymentSvc = new PaymentService(orderRepo, paymentRepo);
+        paymentSvc = new PaymentService(orderRepo, paymentRepo, refundRepo);
         return new OrderService(orderRepo, itemSvc);
     }
 }
