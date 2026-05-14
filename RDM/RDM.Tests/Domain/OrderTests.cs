@@ -191,6 +191,81 @@ public class OrderTests
         Assert.Throws<InvalidOperationException>(() => order.Cancel());
     }
 
+    [Fact]
+    public void Refund_InPaidState_SetsRefundedAndStoresId()
+    {
+        var order = NewPaidOrder(out _);
+        var refund = new Refund(order.Id, new Money(20m));
+        order.Refund(refund);
+        Assert.Equal(OrderStatus.Refunded, order.Status);
+        Assert.Equal(refund.Id, order.RefundId);
+    }
+
+    [Fact]
+    public void Refund_InCompletedState_Succeeds()
+    {
+        var order = NewPaidOrder(out _);
+        order.Ship();
+        order.Complete();
+        var refund = new Refund(order.Id, new Money(20m));
+        order.Refund(refund);
+        Assert.Equal(OrderStatus.Refunded, order.Status);
+    }
+
+    [Fact]
+    public void Refund_InCreatedState_Throws()
+    {
+        var order = new Order(Guid.NewGuid());
+        order.AddItem(Guid.NewGuid(), new Money(10m), 2);
+        var refund = new Refund(order.Id, new Money(20m));
+        Assert.Throws<InvalidOperationException>(() => order.Refund(refund));
+    }
+
+    [Fact]
+    public void Refund_InCancelledState_Throws()
+    {
+        var order = new Order(Guid.NewGuid());
+        order.AddItem(Guid.NewGuid(), new Money(10m), 2);
+        order.Cancel();
+        var refund = new Refund(order.Id, new Money(20m));
+        Assert.Throws<InvalidOperationException>(() => order.Refund(refund));
+    }
+
+    [Fact]
+    public void Refund_ZeroAmount_Throws()
+    {
+        var order = NewPaidOrder(out _);
+        var refund = new Refund(order.Id, new Money(0m));
+        Assert.Throws<ArgumentException>(() => order.Refund(refund));
+    }
+
+    [Fact]
+    public void Refund_ExceedsTotal_Throws()
+    {
+        var order = NewPaidOrder(out _);
+        var refund = new Refund(order.Id, new Money(21m));
+        Assert.Throws<InvalidOperationException>(() => order.Refund(refund));
+    }
+
+    [Fact]
+    public void Refund_ExactlyTotal_Succeeds()
+    {
+        var order = NewPaidOrder(out _);
+        var refund = new Refund(order.Id, new Money(20m));
+        order.Refund(refund);
+        Assert.Equal(OrderStatus.Refunded, order.Status);
+    }
+
+    [Fact]
+    public void NoModificationAfterRefund_AddItemThrows()
+    {
+        var order = NewPaidOrder(out _);
+        var refund = new Refund(order.Id, new Money(20m));
+        order.Refund(refund);
+        Assert.Throws<InvalidOperationException>(
+            () => order.AddItem(Guid.NewGuid(), new Money(5m), 1));
+    }
+
     private static Order NewPaidOrder(out Guid itemId)
     {
         var order = new Order(Guid.NewGuid());

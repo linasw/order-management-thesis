@@ -15,3 +15,5 @@ public sealed record OrderResponse(
     IReadOnlyCollection<OrderItemResponse> Items);
 
 public sealed record PaymentResponse(Guid Id, Guid OrderId, decimal Amount);
+public sealed record IssueRefundRequest(decimal Amount);
+public sealed record RefundResponse(Guid Id, Guid OrderId, decimal Amount);

@@ -11,6 +11,7 @@ public sealed class Order
     public OrderStatus Status { get; private set; }
     public IReadOnlyCollection<OrderItem> Items => _items.AsReadOnly();
     public Guid? PaymentId { get; private set; }
+    public Guid? RefundId { get; private set; }
     public decimal? DiscountPercentage { get; private set; }
 
     public Order(Guid customerId)
@@ -75,4 +76,14 @@ public sealed class Order
     public void Complete() => Status = Status.TransitionTo(OrderStatus.Completed);
 
     public void Cancel() => Status = Status.TransitionTo(OrderStatus.Cancelled);
+
+    public void Refund(Refund refund)
+    {
+        if (refund.Amount.Amount <= 0)
+            throw new ArgumentException("Refund amount must be positive.");
+        if (refund.Amount.Amount > CalculateTotal().Amount)
+            throw new InvalidOperationException("Refund amount cannot exceed the order total.");
+        Status = Status.TransitionTo(OrderStatus.Refunded);
+        RefundId = refund.Id;
+    }
 }

@@ -7,6 +7,7 @@ public sealed record OrderStatus
     public static readonly OrderStatus Shipped = new("Shipped");
     public static readonly OrderStatus Completed = new("Completed");
     public static readonly OrderStatus Cancelled = new("Cancelled");
+    public static readonly OrderStatus Refunded = new("Refunded");
 
     public string Name { get; }
 
@@ -18,6 +19,8 @@ public sealed record OrderStatus
         if (this == Paid && next == Shipped) return true;
         if (this == Shipped && next == Completed) return true;
         if (this == Created && next == Cancelled) return true;
+        if (this == Paid && next == Refunded) return true;
+        if (this == Completed && next == Refunded) return true;
         return false;
     }
 

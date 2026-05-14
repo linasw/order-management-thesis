@@ -9,6 +9,7 @@ builder.Services.AddOpenApi();
 
 builder.Services.AddSingleton<IOrderRepository, InMemoryOrderRepository>();
 builder.Services.AddSingleton<IPaymentRepository, InMemoryPaymentRepository>();
+builder.Services.AddSingleton<IRefundRepository, InMemoryRefundRepository>();
 builder.Services.AddScoped<OrderApplicationService>();
 builder.Services.AddScoped<PaymentApplicationService>();
 
