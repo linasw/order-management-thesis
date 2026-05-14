@@ -59,6 +59,8 @@ public sealed class OrderService
 
     public void CompleteOrder(Guid orderId) => TransitionStatus(orderId, OrderStatus.Completed);
 
+    public void CancelOrder(Guid orderId) => TransitionStatus(orderId, OrderStatus.Cancelled);
+
     public void ApplyDiscount(Guid orderId, decimal percentage)
     {
         var order = Load(orderId);
@@ -88,6 +90,7 @@ public sealed class OrderService
             (OrderStatus.Created, OrderStatus.Paid) => true,
             (OrderStatus.Paid, OrderStatus.Shipped) => true,
             (OrderStatus.Shipped, OrderStatus.Completed) => true,
+            (OrderStatus.Created, OrderStatus.Cancelled) => true,
             _ => false
         };
 }

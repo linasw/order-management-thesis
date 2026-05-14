@@ -176,6 +176,21 @@ public class OrderTests
         Assert.Equal(18m, order.CalculateTotal().Amount);
     }
 
+    [Fact]
+    public void Cancel_InCreatedState_TransitionsToCancelled()
+    {
+        var order = new Order(Guid.NewGuid());
+        order.Cancel();
+        Assert.Equal(OrderStatus.Cancelled, order.Status);
+    }
+
+    [Fact]
+    public void Cancel_AfterPaid_Throws()
+    {
+        var order = NewPaidOrder(out _);
+        Assert.Throws<InvalidOperationException>(() => order.Cancel());
+    }
+
     private static Order NewPaidOrder(out Guid itemId)
     {
         var order = new Order(Guid.NewGuid());

@@ -53,6 +53,13 @@ public sealed class OrderApplicationService
         _orders.Save(order);
     }
 
+    public void CancelOrder(Guid orderId)
+    {
+        var order = Load(orderId);
+        order.Cancel();
+        _orders.Save(order);
+    }
+
     private Order Load(Guid orderId) =>
         _orders.GetById(orderId)
             ?? throw new InvalidOperationException($"Order {orderId} not found.");

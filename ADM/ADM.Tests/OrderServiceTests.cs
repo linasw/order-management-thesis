@@ -162,6 +162,28 @@ public class OrderServiceTests
         Assert.Equal(20m, orderRepo.GetById(order.Id)!.DiscountPercentage);
     }
 
+    [Fact]
+    public void CancelOrder_InCreatedState_TransitionsToCancelled()
+    {
+        var sut = Build(out var orderRepo, out _, out _);
+        var order = sut.CreateOrder(Guid.NewGuid());
+
+        sut.CancelOrder(order.Id);
+
+        Assert.Equal(OrderStatus.Cancelled, orderRepo.GetById(order.Id)!.Status);
+    }
+
+    [Fact]
+    public void CancelOrder_AfterPaid_Throws()
+    {
+        var sut = Build(out _, out _, out var paymentSvc);
+        var order = sut.CreateOrder(Guid.NewGuid());
+        sut.AddItem(order.Id, Guid.NewGuid(), 10m, 1);
+        paymentSvc.ProcessPayment(order.Id, 10m);
+
+        Assert.Throws<InvalidOperationException>(() => sut.CancelOrder(order.Id));
+    }
+
     private static OrderService Build(
         out InMemoryOrderRepository orderRepo,
         out InMemoryOrderItemRepository itemRepo,

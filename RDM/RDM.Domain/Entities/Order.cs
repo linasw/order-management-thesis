@@ -73,4 +73,6 @@ public sealed class Order
     public void Ship() => Status = Status.TransitionTo(OrderStatus.Shipped);
 
     public void Complete() => Status = Status.TransitionTo(OrderStatus.Completed);
+
+    public void Cancel() => Status = Status.TransitionTo(OrderStatus.Cancelled);
 }

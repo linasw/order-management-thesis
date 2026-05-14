@@ -5,5 +5,6 @@ public enum OrderStatus
     Created,
     Paid,
     Shipped,
-    Completed
+    Completed,
+    Cancelled
 }

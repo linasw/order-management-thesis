@@ -39,4 +39,16 @@ public class OrderStatusTests
     {
         Assert.Throws<InvalidOperationException>(() => OrderStatus.Created.TransitionTo(OrderStatus.Completed));
     }
+
+    [Fact]
+    public void CanTransition_CreatedToCancelled_True()
+    {
+        Assert.True(OrderStatus.Created.CanTransitionTo(OrderStatus.Cancelled));
+    }
+
+    [Fact]
+    public void CanTransition_PaidToCancelled_False()
+    {
+        Assert.False(OrderStatus.Paid.CanTransitionTo(OrderStatus.Cancelled));
+    }
 }

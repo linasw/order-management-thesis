@@ -55,6 +55,13 @@ public sealed class OrderController : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("{id:guid}/cancel")]
+    public ActionResult Cancel(Guid id)
+    {
+        _orders.CancelOrder(id);
+        return NoContent();
+    }
+
     private static OrderResponse ToResponse(Order order) =>
         new(
             order.Id,
